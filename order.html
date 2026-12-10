@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จองตั๋วภาพยนตร์ | Major Cineplex TMK</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+<div class="container header-layout">
+<h1>MAJOR CINEPLEX TMK</h1>
+<nav aria-label="เมนูหลัก">
+<ul>
+<li><a href="index.html">หน้าแรก</a></li>
+<li><a href="index.html#movies">ภาพยนตร์</a></li>
+<li><a href="order.html" aria-current="page">จองตั๋ว</a></li>
+<li><a href="index.html#contact">ติดต่อเรา</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main class="container booking-main">
+<h2 id="booking-title">กรอกข้อมูลการจอง</h2>
+<p>กรุณาใช้ข้อมูลสมมติ ราคาทดลองใบละ 300 บาท ไม่มีการชำระเงินจริง</p>
+<noscript>กรุณาเปิดใช้งาน JavaScript</noscript>
+<form id="booking-form" aria-labelledby="booking-title">
+
+<label for="fullname">ชื่อ-นามสกุล</label>
+<input type="text" id="fullname" name="fullname" autocomplete="name" required>
+
+<label for="phone">เบอร์โทรศัพท์</label>
+<input type="tel" id="phone" name="phone" autocomplete="tel" pattern="0[0-9]{8,9}" placeholder="0812345678" required>
+
+<label for="email">อีเมล</label>
+<input type="email" id="email" name="email" autocomplete="email" required>
+
+<label for="movie">เลือกภาพยนตร์</label>
+<select id="movie" name="movie" required>
+<option value="">-- เลือกภาพยนตร์ --</option><option value="1">คุณยายวรนาฏ</option><option value="2">เดอะ ฮังเกอร์เกมส์</option><option value="3">มหัศจรรย์เวทมนตร์อลเวง</option><option value="4">ผ่าจ้าน</option><option value="5">เรียน แลก ผี</option>
+</select>
+
+<label for="show-date">วันที่เข้าชม</label>
+<input type="date" id="show-date" name="show_date" required>
+
+<label for="showtime">รอบฉายทดลอง</label>
+<select id="showtime" name="showtime" required>
+<option value="">-- เลือกรอบฉาย --</option>
+<option value="11:00">11:00 น.</option>
+<option value="14:00">14:00 น.</option>
+<option value="17:00">17:00 น.</option>
+<option value="20:00">20:00 น.</option>
+</select>
+
+<label for="qty">จำนวนตั๋ว</label>
+<input type="number" id="qty" name="qty" min="1" max="8" value="1" inputmode="numeric" required>
+
+<label for="seats">หมายเลขที่นั่ง</label>
+<input type="text" id="seats" name="seats" pattern="[A-H][1-8](, *[A-H][1-8])*" autocomplete="off" placeholder="D4,D5" aria-describedby="seat-help" required>
+<p id="seat-help">แถว A-H หมายเลข 1-8 คั่นด้วยจุลภาค ไม่มีข้อมูลที่นั่งว่างจริง</p>
+
+<fieldset>
+<legend>วิธีชำระเงินทดลอง</legend>
+<label for="qr"><input type="radio" id="qr" name="payment" value="qr" checked> QR พร้อมเพย์</label>
+<label for="card"><input type="radio" id="card" name="payment" value="card"> บัตรเครดิต / เดบิต</label>
+<label for="wallet"><input type="radio" id="wallet" name="payment" value="wallet"> Wallet</label>
+</fieldset>
+
+<div class="price-box">
+<p>ราคาตั๋วรวม (ทดลอง)</p>
+<output id="total-price" aria-live="polite">300 บาท</output>
+</div>
+
+<button id="submit-booking" type="submit" disabled>ยืนยันการจองทดลอง</button>
+<output id="booking-result" aria-live="polite"></output>
+</form>
+</main>
+<footer>
+<div class="container footer-layout">
+<p>กลุ่มโรงหนังพักใจ | เว็บไซต์ต้นแบบเพื่อการศึกษา</p>
+</div>
+</footer>
+<script>
+const form = document.getElementById('booking-form');
+const movie = document.getElementById('movie');
+const seats = document.getElementById('seats');
+const qty = document.getElementById('qty');
+const showDate = document.getElementById('show-date');
+const total = document.getElementById('total-price');
+const result = document.getElementById('booking-result');
+
+const selected = new URLSearchParams(location.search).get('movie');
+if (['1','2','3','4','5'].includes(selected)) {
+    movie.value = selected;
+}
+
+// กำหนดวันที่ขั้นต่ำตามเวลาประเทศไทย
+function updateMinDate() {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Bangkok',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).formatToParts(new Date());
+
+    const get = type => parts.find(p => p.type === type).value;
+    showDate.min = get('year') + '-' + get('month') + '-' + get('day');
+}
+
+updateMinDate();
+showDate.addEventListener('focus', updateMinDate);
+
+// ตรวจสอบจำนวนที่นั่งและที่นั่งซ้ำ
+function checkSeats() {
+    const values = seats.value.split(',').map(s => s.trim());
+    seats.setCustomValidity(
+        seats.value &&
+        (values.length !== Number(qty.value) ||
+        new Set(values).size !== values.length)
+        ? 'จำนวนที่นั่งต้องตรงกับจำนวนตั๋วและไม่ซ้ำกัน'
+        : ''
+    );
+}
+
+// คำนวณราคาจำลอง
+function calculatePrice() {
+    total.textContent = qty.validity.valid
+        ? (Number(qty.value) * 300).toLocaleString('th-TH') + ' บาท'
+        : 'กรุณาระบุจำนวน 1-8 ใบ';
+}
+
+seats.addEventListener('input', checkSeats);
+qty.addEventListener('input', () => {
+    checkSeats();
+    calculatePrice();
+});
+
+form.addEventListener('input', () => {
+    result.textContent = '';
+});
+
+form.addEventListener('submit', event => {
+    event.preventDefault();
+    updateMinDate();
+    checkSeats();
+    if (!form.reportValidity()) return;
+
+    result.textContent =
+        'ตรวจสอบแบบฟอร์มสำเร็จ (จำลอง) | ' +
+        movie.options[movie.selectedIndex].text +
+        ' | วันที่ ' + showDate.value +
+        ' | รอบ ' + form.elements.showtime.value +
+        ' | ที่นั่ง ' + seats.value +
+        ' | ราคาทดลองรวม ' +
+        (Number(qty.value) * 300).toLocaleString('th-TH') +
+        ' บาท ไม่มีการจองหรือชำระเงินจริง';
+});
+
+calculatePrice();
+document.getElementById('submit-booking').disabled = false;
+</script>
+</body>
+</html>
